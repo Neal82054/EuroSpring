@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EuroSpring · 出海合规诊断</title>
+<style>
+  :root {
+    --blue: #003A70; --blue-light: #005A9E;
+    --bg: #f8f9fa; --card-bg: #ffffff;
+    --text: #1a1a2e; --text-muted: #6b7280;
+    --border: #e5e7eb; --radius: 12px;
+    --green: #10b981; --red: #dc2626; --amber: #d97706;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Helvetica Neue', sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6;
+    min-height: 100vh; display: flex; flex-direction: column;
+  }
+  .hero { background: linear-gradient(135deg, var(--blue) 0%, #002244 100%); color: white; padding: 48px 20px 36px; text-align: center; }
+  .hero h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+  .hero p { font-size: 1rem; opacity: 0.85; max-width: 560px; margin: 0 auto; }
+  .container { max-width: 1100px; margin: -24px auto 40px; padding: 0 20px; flex: 1; }
+  .card { background: var(--card-bg); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.04); padding: 40px 36px; }
+  .card h2 { font-size: 1.2rem; font-weight: 600; margin-bottom: 6px; }
+  .card .subtitle { color: var(--text-muted); margin-bottom: 28px; font-size: 0.9rem; }
+  .section { margin-bottom: 32px; }
+  .section-title { font-size: 0.85rem; font-weight: 600; color: var(--blue); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid #e0e7ff; display: flex; align-items: center; gap: 8px; }
+  .section-title .icon { font-size: 1.1rem; }
+  .form-group { margin-bottom: 22px; }
+  .form-group label.field-label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 0.9rem; }
+  .form-group .hint { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; }
+  .required::after { content: " *"; color: #dc2626; }
+  input[type="text"], input[type="email"], input[type="url"] { width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.95rem; font-family: inherit; transition: border-color 0.15s; background: var(--bg); }
+  input:focus { outline: none; border-color: var(--blue-light); background: white; }
+  .cb-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cb-group label { display: flex; align-items: center; gap: 6px; padding: 10px 16px; border: 1.5px solid var(--border); border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 400; transition: all 0.15s; background: white; user-select: none; }
+  .cb-group label:hover { border-color: var(--blue-light); background: #f8faff; }
+  .cb-group input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--blue); cursor: pointer; }
+  .cb-group label:has(input:checked) { border-color: var(--blue); background: #eff6ff; font-weight: 500; }
+  .btn { display: block; width: 100%; padding: 14px; background: var(--blue); color: white; border: none; border-radius: 8px; font-size: 1.05rem; font-weight: 600; cursor: pointer; transition: background 0.2s, transform 0.1s; margin-top: 12px; }
+  .btn:hover { background: var(--blue-light); }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-accept { background: var(--green); font-size: 1.1rem; padding: 16px; }
+  .btn-accept:hover { background: #059669; }
+  .status { margin-top: 16px; padding: 14px 16px; border-radius: 8px; font-size: 0.9rem; display: none; text-align: center; animation: fadeIn 0.3s; }
+  .status.loading { display: block; background: #eff6ff; color: #1e40af; }
+  .status.success { display: block; background: #ecfdf5; color: #065f46; }
+  .status.error { display: block; background: #fef2f2; color: #991b1b; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.6s linear infinite; margin-right: 8px; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── SPA pages ── */
+  .page-section { display: none; }
+  .page-section.active { display: block; }
+  #page-chat.active { display: flex; flex-direction: column; min-height: 60vh; }
+
+  /* ── Snapshot ── */
+  .report-header { text-align: center; margin-bottom: 24px; padding-bottom: 24px; border-bottom: 2px solid var(--border); }
+  .report-header h2 { font-size: 1.4rem; }
+  .summary-box { background: #f8faff; border-radius: var(--radius); padding: 20px; margin-bottom: 24px; border-left: 4px solid var(--blue); font-size: 0.95rem; line-height: 1.7; }
+  .risk-badge { display: inline-block; padding: 6px 16px; border-radius: 20px; font-weight: 600; font-size: 0.9rem; }
+  .risk-high { background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
+  .risk-medium { background: #fffbeb; color: #92400e; border: 1px solid #fcd34d; }
+  .risk-low { background: #f0fdf4; color: #065f46; border: 1px solid #86efac; }
+  .rec-list { list-style: none; padding: 0; }
+  .rec-list li { padding: 12px 16px; border-radius: 8px; margin-bottom: 8px; background: #f8faff; border-left: 3px solid var(--blue); font-size: 0.9rem; }
+
+  /* ── Compliance checks table ── */
+  .checks-table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 0.88rem; }
+  .checks-table th { background: #f0f2f5; padding: 10px 12px; text-align: left; font-weight: 600; font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; }
+  .checks-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.5; }
+  .checks-table tr:hover td { background: #f8faff; }
+  .sev-red { color: #dc2626; font-weight: 600; }
+  .sev-yellow { color: #d97706; font-weight: 600; }
+  .checks-table .country-flag { font-size: 0.8rem; margin-right: 4px; }
+  .checks-table .note-cell { color: var(--text-muted); font-size: 0.85rem; max-width: 420px; }
+  .checks-section-title { font-weight: 600; font-size: 1rem; color: var(--text); margin: 20px 0 8px; padding-bottom: 6px; border-bottom: 2px solid #e0e7ff; }
+  .checks-table td:first-child, .checks-table td:nth-child(3), .checks-table td:nth-child(4) { white-space: nowrap; }
+
+  /* ── Chat ── */
+  .chat-messages { flex: 1; overflow-y: auto; padding: 16px 20px; }
+  .msg { margin: 10px 0; max-width: 80%; padding: 12px 16px; border-radius: 14px; line-height: 1.55; word-break: break-word; font-size: 15px; }
+  .msg.user { background: var(--blue); color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }
+  .msg.agent { background: #fff; color: var(--text); margin-right: auto; border-bottom-left-radius: 4px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+  .msg.agent p { margin: 4px 0; }
+  .msg.agent code { background: #f0f2f5; padding: 2px 6px; border-radius: 4px; font-size: 13px; color: #c5221f; }
+  .msg.agent pre { background: #f0f2f5; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 13px; border: 1px solid var(--border); }
+  .msg.agent strong { color: var(--blue); }
+  .msg.agent ul, .msg.agent ol { padding-left: 20px; margin: 4px 0; }
+  .msg.agent table { border-collapse: collapse; width: 100%; margin: 6px 0; }
+  .msg.agent th, .msg.agent td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; font-size: 14px; }
+  .msg.agent th { background: #f0f2f5; }
+  .msg.system { background: #f0f2f5; color: var(--text-muted); text-align: center; max-width: 100%; font-size: 13px; border-radius: 8px; padding: 8px; }
+  .chat-input-area { display: flex; padding: 14px 20px; border-top: 1px solid var(--border); background: #fff; }
+  .chat-input-area input { flex: 1; padding: 12px 16px; border: 1.5px solid var(--border); border-radius: 10px; font-size: 15px; font-family: inherit; background: var(--bg); outline: none; }
+  .chat-input-area input:focus { border-color: var(--blue-light); }
+  .chat-input-area button { padding: 12px 24px; margin-left: 10px; background: var(--blue); color: #fff; border: none; border-radius: 10px; font-size: 15px; cursor: pointer; font-weight: 600; }
+  .chat-input-area button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .trial-banner { padding: 10px 24px; font-size: 14px; display: none; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); background: #fff; }
+  .trial-banner.expired { background: #fef2f2; color: #991b1b; }
+  .footer { text-align: center; padding: 20px; color: var(--text-muted); font-size: 0.8rem; margin-top: auto; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>🐉 出海合规诊断</h1>
+  <p>8 个关键问题 · 2 分钟 · 即刻了解您的欧盟合规风险</p>
+</div>
+
+<div class="container">
+  <div class="card">
+
+    <!-- ═══ Questionnaire ═══ -->
+    <div class="page-section active" id="page-form">
+      <h2>📋 基本信息</h2>
+      <p class="subtitle">帮助我们了解您的业务，生成精准合规诊断报告</p>
+
+      <form id="onboard-form">
+        <div class="section">
+          <div class="section-title"><span class="icon">🏢</span> 公司信息</div>
+          <div class="form-group">
+            <label class="field-label required" for="company_name">公司名称</label>
+            <input type="text" id="company_name" required placeholder="例如：Aurora Smart GmbH">
+          </div>
+          <div class="form-group">
+            <label class="field-label required">主要产品品类</label>
+            <div class="cb-group" id="product_categories">
+              <label><input type="checkbox" value="electronics"><span>电子产品</span></label>
+              <label><input type="checkbox" value="toys"><span>玩具</span></label>
+              <label><input type="checkbox" value="textiles"><span>纺织品</span></label>
+              <label><input type="checkbox" value="batteries"><span>电池</span></label>
+              <label><input type="checkbox" value="home"><span>家居</span></label>
+              <label><input type="checkbox" value="other"><span>其他</span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title"><span class="icon">🌍</span> 市场与渠道</div>
+          <div class="form-group">
+            <label class="field-label required">目标市场</label>
+            <div class="cb-group" id="target_markets">
+              <label><input type="checkbox" value="DE" checked><span>🇩🇪 德国</span></label>
+              <label><input type="checkbox" value="FR"><span>🇫🇷 法国</span></label>
+              <label><input type="checkbox" value="UK"><span>🇬🇧 英国</span></label>
+              <label><input type="checkbox" value="IT"><span>🇮🇹 意大利</span></label>
+              <label><input type="checkbox" value="ES"><span>🇪🇸 西班牙</span></label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="field-label required">主要销售渠道</label>
+            <div class="cb-group" id="sales_channels">
+              <label><input type="checkbox" value="Amazon" checked><span>📦 Amazon</span></label>
+              <label><input type="checkbox" value="eBay"><span>📦 eBay</span></label>
+              <label><input type="checkbox" value="Temu"><span>🛒 Temu</span></label>
+              <label><input type="checkbox" value="SHEIN"><span>🛒 SHEIN</span></label>
+              <label><input type="checkbox" value="独立站"><span>🌐 独立站</span></label>
+              <label><input type="checkbox" value="其他"><span>🔗 其他</span></label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="has_website">品牌官网</label>
+            <input type="text" id="has_website" placeholder="例如：https://aurorasmart.de 或 暂无">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label required">当前合规状态</label>
+          <div class="cb-group" id="compliance_status">
+            <label><input type="checkbox" value="none" checked><span>尚未开始</span></label>
+            <label><input type="checkbox" value="partial"><span>部分完成</span></label>
+            <label><input type="checkbox" value="most"><span>大部分完成</span></label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn" id="submit-btn">🚀 提交问卷 · 生成合规诊断</button>
+      </form>
+      <div class="status" id="status"></div>
+    </div>
+
+    <!-- ═══ Snapshot ═══ -->
+    <div class="page-section" id="page-snapshot">
+      <div class="report-header">
+        <h2>📊 合规诊断报告</h2>
+        <div id="snapshot-company" style="font-size: 1.1rem; color: var(--blue); font-weight: 600; margin: 8px 0;"></div>
+        <div style="margin: 12px 0;"><span id="snapshot-risk" class="risk-badge"></span></div>
+      </div>
+      <div class="summary-box" id="snapshot-summary"></div>
+      <div id="snapshot-checks"></div>
+      <p style="color: var(--text-muted); font-size: 13px; margin: 16px 0; text-align: center;">* 基于自我报告的初步评估</p>
+      <button class="btn btn-accept" onclick="goScreen('accept')">🤖 接受 7 天免费 Agent 支持</button>
+    </div>
+
+    <!-- ═══ Accept ═══ -->
+    <div class="page-section" id="page-accept">
+      <h2>📝 接受 7 天免费试用</h2>
+      <p class="subtitle">留下联系方式，即刻激活 Agent 助手</p>
+      <div class="form-group">
+        <label class="field-label" for="a-name">姓名</label>
+        <input type="text" id="a-name" placeholder="您的姓名">
+      </div>
+      <div class="form-group">
+        <label class="field-label required" for="a-email">邮箱</label>
+        <input type="email" id="a-email" placeholder="your@email.com" required>
+      </div>
+      <div class="form-group">
+        <label class="field-label" for="a-phone">电话</label>
+        <input type="text" id="a-phone" placeholder="+49 xxx">
+      </div>
+      <button class="btn btn-accept" onclick="acceptTrial()">开始免费试用</button>
+      <div class="status error" id="a-error" style="display:none;"></div>
+    </div>
+
+    <!-- ═══ Chat ═══ -->
+    <div class="page-section" id="page-chat">
+      <div class="trial-banner" id="trial-banner"></div>
+      <div class="chat-messages" id="messages">
+        <div class="msg system">👋 欢迎使用 EuroSpring 合规顾问<br>请输入您的合规问题（如：德国卖充电宝包装要求？）</div>
+      </div>
+      <div class="chat-input-area">
+        <input id="input" placeholder="请输入您的合规问题..." autofocus onkeydown="if(event.key==='Enter')sendChat()">
+        <button id="send" onclick="sendChat()">发送</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="footer">EuroSpring · AI-Powered EU Compliance Assistant</div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+<script>
+var busy=false;
+
+// ── Config: token + API base URL ──
+var TRIAL_TOKEN = 'eurospring-trial-2026';
+var API_BASE = '';
+
+(function initConfig() {
+  var params = new URLSearchParams(window.location.search);
+  var token = params.get('token');
+  var api = params.get('api');
+  
+  // Token check
+  if (!token || token !== TRIAL_TOKEN) {
+    document.body.innerHTML = '<div style="display:flex;justify-content:center;align-items:center;height:100vh;font-family:-apple-system,sans-serif;"><div style="text-align:center;"><h1 style="color:#003A70;margin-bottom:16px;">🔒 EuroSpring 试用</h1><p style="color:#6b7280;">请通过专属链接访问</p></div></div>';
+    throw new Error('Invalid token');
+  }
+  
+  // API base URL
+  if (api) {
+    API_BASE = api.replace(/\/$/, ''); // remove trailing slash
+  }
+})();
+
+function apiUrl(path) {
+  return API_BASE + path;
+}
+
+// Init: check existing session
+(async function(){
+  try{var r=await fetch(apiUrl('/api/session'));if(r.status===200){goScreen('chat');loadTrialBanner();return;}}catch(e){}
+})();
+
+function goScreen(name){
+  var map={form:'page-form',snapshot:'page-snapshot',accept:'page-accept',chat:'page-chat'};
+  document.querySelectorAll('.page-section').forEach(function(p){p.classList.remove('active');});
+  var target=map[name]||'page-form';
+  var el=document.getElementById(target);
+  el.classList.add('active');
+  el.scrollIntoView({behavior:'smooth'});
+  if(name==='chat')loadTrialBanner();
+}
+
+function getChecked(id){
+  return [].slice.call(document.querySelectorAll('#'+id+' input:checked')).map(function(c){return c.value;});
+}
+
+// ── Deselect "尚未开始" when others checked ──
+document.querySelectorAll('#compliance_status input').forEach(function(cb){
+  cb.addEventListener('change',function(){
+    if(this.value==='none'&&this.checked){ document.querySelectorAll('#compliance_status input').forEach(function(o){if(o!==this)o.checked=false;},this); }
+    else if(this.checked){ document.querySelectorAll('#compliance_status input[value=none]').forEach(function(o){o.checked=false;}); }
+  });
+});
+
+// ── Submit ──
+document.getElementById('onboard-form').addEventListener('submit',async function(e){
+  e.preventDefault();
+  var btn=document.getElementById('submit-btn'),st=document.getElementById('status');
+  btn.disabled=true;btn.innerHTML='<span class=spinner></span>正在分析您的合规状态…';
+  st.className='status loading';st.style.display='block';st.textContent='分析合规数据…';
+  var payload={
+    company_name:document.getElementById('company_name').value,
+    product_categories:getChecked('product_categories'),
+    target_markets:getChecked('target_markets'),
+    sales_channels:getChecked('sales_channels'),
+    has_website:document.getElementById('has_website').value||'暂无',
+    compliance_status:getChecked('compliance_status').join(','),
+    main_concern:'A',budget_range:''
+  };
+  try{
+    var r=await fetch(apiUrl('/api/onboarding/submit'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    if(!r.ok)throw new Error('提交失败');
+    await fetch(apiUrl('/api/me/assessments'),{method:'POST'});
+    var latest=await fetch(apiUrl('/api/me/assessments/latest'));
+    var data=latest.ok?await latest.json():null;
+    if(data){
+      var s=data.summary||{},sc=Math.round(s.score_pct||0);
+      document.getElementById('snapshot-company').textContent=payload.company_name;
+      var badge=document.getElementById('snapshot-risk');
+      if(sc>=70){badge.className='risk-badge risk-low';badge.textContent='低风险 · '+sc+'%';}
+      else if(sc>=40){badge.className='risk-badge risk-medium';badge.textContent='中等风险 · '+sc+'%';}
+      else{badge.className='risk-badge risk-high';badge.textContent='高风险 · '+sc+'%';}
+      document.getElementById('snapshot-summary').innerHTML='<strong>合规准备度：'+sc+'%</strong><br>🔴 必须项：'+(s.red_done||0)+'/'+(s.red_total||0)+' 完成 &nbsp;|&nbsp; 🟡 品类相关：'+(s.yellow_done||0)+'/'+(s.yellow_total||0)+' 完成';
+      renderChecks(data.checks||[]);
+    }
+    goScreen('snapshot');
+  }catch(err){
+    st.className='status error';st.textContent='错误: '+err.message;
+  }finally{btn.disabled=false;btn.innerHTML='🚀 提交问卷 · 生成合规诊断';}
+});
+
+// ── Accept ──
+async function acceptTrial(){
+  var email=document.getElementById('a-email').value.trim(),errEl=document.getElementById('a-error');
+  if(!email){errEl.textContent='请输入邮箱';errEl.style.display='block';return;}
+  errEl.style.display='none';
+  try{
+    var r=await fetch(apiUrl('/api/me/accept'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.getElementById('a-name').value,email:email,phone:document.getElementById('a-phone').value})});
+    if(r.status===409){errEl.textContent='您已领取过试用';errEl.style.display='block';return;}
+    if(!r.ok)throw new Error('提交失败');
+    goScreen('chat');
+    appendMsg('system','🎉 7天免费试用已激活！正在为您生成专属合规行动方案...');
+    // Auto-trigger agent to generate integrated compliance action plan
+    await generateActionPlan();
+  }catch(e){errEl.textContent='网络错误';errEl.style.display='block';}
+}
+
+// ── Auto-generate action plan after accept ──
+async function generateActionPlan(){
+  if(busy)return;busy=true;
+  // Show loading state
+  var loadingDiv=document.createElement('div');
+  loadingDiv.className='msg agent';
+  loadingDiv.id='action-plan-loading';
+  loadingDiv.innerHTML='<div style="display:flex;align-items:center;gap:10px;color:#6b7280;"><span class="spinner"></span>正在分析您的品牌档案和诊断结果，生成专属合规行动方案...</div>';
+  document.getElementById('messages').appendChild(loadingDiv);
+  document.getElementById('messages').scrollTop=document.getElementById('messages').scrollHeight;
+  
+  try{
+    var prompt='基于我的品牌档案和合规诊断结果，请为我生成一份整合版的合规行动方案。要求：\n\n1. **最紧急事项排序**：按风险等级和截止时间排序，列出 Top 3-5 必须立即处理的事项\n2. **每项的具体行动步骤**：分步骤说明，每步要具体可执行\n3. **预期时间和成本**：给出 realistic 的时间线和成本估算\n4. **下一步建议**：告诉我今天/本周应该做什么\n\n请用 Markdown 格式输出，使用标题、列表、表格让结构清晰。语气要专业但友好，像一位经验丰富的合规顾问在和我面对面沟通。';
+    
+    var r=await fetch(apiUrl('/api/chat'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:prompt})});
+    
+    // Remove loading
+    var loadingEl=document.getElementById('action-plan-loading');
+    if(loadingEl)loadingEl.remove();
+    
+    if(r.status===401){appendMsg('system','会话已过期，请刷新页面');busy=false;return;}
+    if(r.status===403){appendMsg('system','试用已到期。联系我们升级');busy=false;loadTrialBanner();return;}
+    if(!r.ok){appendMsg('system','AI 服务暂时不可用，请稍后重试');busy=false;return;}
+    var data=await r.json();
+    appendMsg('agent',data.reply||'');
+  }catch(e){
+    var loadingEl=document.getElementById('action-plan-loading');
+    if(loadingEl)loadingEl.remove();
+    appendMsg('system','生成行动方案时出错，请直接输入您的问题');
+  }
+  busy=false;
+}
+
+// ── Trial ──
+async function loadTrialBanner(){
+  try{
+    var r=await fetch(apiUrl('/api/me/trial'));if(!r.ok)return;
+    var d=await r.json(),b=document.getElementById('trial-banner');
+    if(d.active){var days=d.expires_at?Math.ceil((new Date(d.expires_at)-new Date())/86400000):0;b.className='trial-banner';b.innerHTML='<span style=color:#10b981>● 试用中</span><span>剩余 '+(days>0?days+' 天':'不足1天')+'</span>';document.getElementById('input').disabled=false;document.getElementById('send').disabled=false;}
+    else{b.className='trial-banner expired';b.innerHTML='<span>试用已到期</span><span>联系我们升级</span>';document.getElementById('input').disabled=true;document.getElementById('send').disabled=true;}
+    b.style.display='flex';
+  }catch(e){}
+}
+
+// ── Chat ──
+async function sendChat(){
+  if(busy)return;var inp=document.getElementById('input'),text=inp.value.trim();
+  if(!text)return;appendMsg('user',text);inp.value='';busy=true;
+  try{
+    var r=await fetch(apiUrl('/api/chat'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text})});
+    if(r.status===401){appendMsg('system','会话已过期，请刷新页面');busy=false;return;}
+    if(r.status===403){appendMsg('system','试用已到期。联系我们升级');busy=false;loadTrialBanner();return;}
+    if(!r.ok){appendMsg('system','AI 服务暂时不可用，请稍后重试');busy=false;return;}
+    var data=await r.json();appendMsg('agent',data.reply||'');
+  }catch(e){appendMsg('system','网络错误，请重试');}
+  busy=false;
+}
+
+function appendMsg(role,content){
+  var div=document.createElement('div');div.className='msg '+role;
+  if(role==='agent'){div.innerHTML=DOMPurify.sanitize(marked.parse(content||''));}
+  else{div.textContent=content;}
+  var c=document.getElementById('messages');c.appendChild(div);c.scrollTop=c.scrollHeight;
+}
+
+// ── Render compliance checks table ──
+var COUNTRY_FLAGS={DE:'🇩🇪',FR:'🇫🇷',UK:'🇬🇧',IT:'🇮🇹',ES:'🇪🇸'};
+function renderChecks(checks){
+  var container=document.getElementById('snapshot-checks');
+  if(!checks||!checks.length){container.innerHTML='';return;}
+  // Group by severity
+  var red=checks.filter(function(c){return c.severity==='🔴 必须'&&c.required;});
+  var yellow=checks.filter(function(c){return c.severity==='🟡 品类相关'&&c.required;});
+  var html='';
+  
+  function getActionDetail(c){
+    // Generate detailed action suggestion based on check type
+    var name=(c.name||'').toLowerCase();
+    var note=c.note||'';
+    var country=c.id?c.id.split('_')[0]:'';
+    
+    // Default action template
+    var action={
+      steps:['确认当前状态','准备必要材料','提交申请或注册','跟进审核进度'],
+      time:'2-4周',
+      cost:'€200-500'
+    };
+    
+    // Specific overrides based on common compliance items
+    if(name.includes('欧代')||name.includes('ec rep')||name.includes('eu rep')){
+      action={
+        steps:['选择欧盟授权代表','签署欧代协议','获取欧代证书','在产品/包装标注欧代信息'],
+        time:'1-2周',
+        cost:'€500-1500/年'
+      };
+    }else if(name.includes('包装')||name.includes('verpack')||name.includes('epr')){
+      action={
+        steps:['注册LUCID包装登记','购买包装容量许可证','申报包装类型和重量','定期报告和缴费'],
+        time:'2-3周',
+        cost:'€100-800/年（按包装量）'
+      };
+    }else if(name.includes('weee')){
+      action={
+        steps:['注册EAR基金会','获取WEEE注册号','在产品标注垃圾桶标识','定期申报销售数据'],
+        time:'3-4周',
+        cost:'€200-600/年'
+      };
+    }else if(name.includes('电池')){
+      action={
+        steps:['注册电池法合规','购买电池回收配额','标注电池回收标识','定期申报电池销量'],
+        time:'2-3周',
+        cost:'€150-400/年'
+      };
+    }else if(name.includes('gpsr')){
+      action={
+        steps:['指定欧盟负责人（EU REP）','进行产品安全评估','准备技术文档','标注可追溯信息'],
+        time:'2-4周',
+        cost:'€500-2000'
+      };
+    }else if(name.includes('ce')||name.includes('认证')){
+      action={
+        steps:['确定适用指令','进行合规评估','准备技术文件','签署符合性声明','加贴CE标志'],
+        time:'4-8周',
+        cost:'€1000-5000（视产品）'
+      };
+    }
+    
+    return action;
+  }
+  
+  function table(items, title, sevClass){
+    if(!items.length)return;
+    html+='<div class=checks-section-title>'+title+'（'+items.length+'项）</div>';
+    items.forEach(function(c,idx){
+      var country=c.id?c.id.split('_')[0]:'';
+      var flag=COUNTRY_FLAGS[country]||'';
+      var sev=c.severity||'';
+      var action=getActionDetail(c);
+      var isCompleted=c.completed;
+      
+      html+='<div class="check-card" style="background:#fff;border:1.5px solid '+(isCompleted?'#10b981':'#fca5a5')+';border-radius:10px;padding:20px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,0.05);">';
+      
+      // Header
+      html+='<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;">';
+      html+='<div style="flex:1;">';
+      html+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">';
+      html+='<span class='+sevClass+' style="font-size:0.85rem;">'+sev+'</span>';
+      html+='<span style="font-size:1.1rem;">'+flag+'</span>';
+      html+='<strong style="font-size:1rem;color:#1a1a2e;">'+(c.name||'')+'</strong>';
+      html+='</div>';
+      html+='<div style="color:#6b7280;font-size:0.9rem;">'+(c.note||'')+'</div>';
+      html+='</div>';
+      html+='<div style="text-align:right;min-width:80px;">';
+      html+=isCompleted?'<span style="color:#10b981;font-weight:600;font-size:0.9rem;">✅ 已完成</span>':'<span style="color:#dc2626;font-weight:600;font-size:0.9rem;">❌ 缺失</span>';
+      html+='</div>';
+      html+='</div>';
+      
+      // Action details (only for incomplete items)
+      if(!isCompleted){
+        html+='<div style="background:#fef2f2;border-radius:8px;padding:16px;margin-top:12px;">';
+        html+='<div style="font-weight:600;color:#991b1b;font-size:0.9rem;margin-bottom:10px;">📋 建议行动步骤</div>';
+        html+='<ol style="margin:0;padding-left:20px;color:#7f1d1d;font-size:0.88rem;line-height:1.6;">';
+        action.steps.forEach(function(step,i){
+          html+='<li style="margin-bottom:6px;">'+step+'</li>';
+        });
+        html+='</ol>';
+        html+='<div style="display:flex;gap:24px;margin-top:12px;padding-top:12px;border-top:1px solid #fecaca;font-size:0.85rem;">';
+        html+='<div><span style="color:#991b1b;font-weight:600;">⏱️ 预计时间：</span><span style="color:#7f1d1d;">'+action.time+'</span></div>';
+        html+='<div><span style="color:#991b1b;font-weight:600;">💶 预计成本：</span><span style="color:#7f1d1d;">'+action.cost+'</span></div>';
+        html+='</div>';
+        html+='</div>';
+      }
+      
+      html+='</div>';
+    });
+  }
+  
+  table(red,'🔴 必须项','sev-red');
+  table(yellow,'🟡 品类相关','sev-yellow');
+  container.innerHTML=html;
+}
+</script>
+</body>
+</html>
